@@ -1,0 +1,45 @@
+# Für das separate, öffentliche Repository pickmischa-rgb/meriscala-release.
+# Ablage dort: .github/workflows/freigabe.yml auf dem Default-Branch. Hier nie ausgeführt.
+#
+# Der Klick des Betreibers auf "Run workflow" ist die Freigabe. Der Lauf tut selbst nichts
+# außer Eingaben prüfen. Der Root-Helper auf STRATO liest diesen Lauf anonym über die
+# GitHub-API und akzeptiert ein Controller-Update nur, wenn
+#   - Repository-ID, Workflow und Branch stimmen,
+#   - der Lauf per Hand (workflow_dispatch) vom Repository-Inhaber gestartet wurde,
+#   - er erfolgreich und höchstens eine Stunde alt ist,
+#   - der Laufname genau den Baum-Hash nennt, den STRATO selbst aus den Dateien berechnet.
+# Jeder Lauf zählt genau einmal. Das Repository enthält keine Secrets.
+# Claude hat auf dieses Repository keinen Zugriff (Claude-GitHub-App hier nicht installieren).
+name: Meriscala Freigabe
+
+run-name: meriscala-update ${{ inputs.commit }} ${{ inputs.tree }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit in 34d-lernplattform (von Claude genannt)
+        required: true
+      tree:
+        description: Baum-Hash release-controller (von Claude genannt)
+        required: true
+
+permissions: {}
+
+jobs:
+  freigabe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Eingaben prüfen
+        env:
+          COMMIT: ${{ inputs.commit }}
+          TREE: ${{ inputs.tree }}
+        run: |
+          [[ $COMMIT =~ ^[0-9a-f]{40}$ && $TREE =~ ^[0-9a-f]{40}$ ]]
+          {
+            echo "### Freigabe Controller-Update"
+            echo "Commit: https://github.com/pickmischa-rgb/34d-lernplattform/commit/$COMMIT"
+            echo "Baum: $TREE"
+            echo "Gültig 60 Minuten, einmal verwendbar."
+          } >> "$GITHUB_STEP_SUMMARY"
